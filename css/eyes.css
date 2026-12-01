@@ -99,3 +99,68 @@ body { padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bo
 .modal__text { color:var(--muted); font-size:14px; line-height:1.55; white-space:pre-line; }
 .modal__actions { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
 .modal__actions .btn { flex:1; min-width:140px; }\n.btn--buy{width:100%;margin-top:12px;background:linear-gradient(90deg,#f59e0b,#f97316);color:#1a1200;font-size:14px;padding:14px 16px;line-height:1.35;}\n.btn--buy:active{transform:scale(.99);}\n
+
+/* Eye badge - liquid glass */
+.eye-badge{
+  width:88px;height:88px;margin:14px auto 16px;
+  border-radius:28px;
+  display:grid;place-items:center;
+  background:linear-gradient(145deg,rgba(45,212,191,.14),rgba(56,189,248,.08) 45%,rgba(255,255,255,.04));
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(94,234,212,.38);
+  box-shadow:0 0 32px rgba(45,212,191,.25), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -8px 20px rgba(45,212,191,.06);
+  position:relative;
+  overflow:hidden;
+  transform:translateZ(0);
+}
+.eye-badge::before{
+  content:'';position:absolute;inset:-40%;
+  background:conic-gradient(from 180deg,transparent 0%,rgba(94,234,212,.18) 20%,transparent 35%,transparent 65%,rgba(56,189,248,.14) 80%,transparent 100%);
+  animation:eyeBadgeSpin 8s linear infinite;
+}
+.eye-badge::after{
+  content:'';position:absolute;top:2px;left:10px;right:10px;height:40%;
+  background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0));
+  border-radius:24px;pointer-events:none;
+}
+.eye-badge__svg{position:relative;z-index:1;display:block;width:88px;height:88px;}
+.eye-pupil-group{
+  transform-origin:44px 44px;
+  animation:eyePupilMove 5.5s ease-in-out infinite;
+  will-change:transform;
+}
+.eye-pupil{
+  transform-origin:44px 44px;
+  animation:eyePupilPulse 2.8s ease-in-out infinite;
+  will-change:transform,opacity;
+}
+.eye-outline{animation:eyeOutlineBreath 4s ease-in-out infinite;will-change:opacity;}
+.eye-iris{animation:eyeIrisBreath 4s ease-in-out infinite;will-change:opacity;}
+@keyframes eyePupilMove{
+  0%,100%{transform:translate(0,0);}
+  15%{transform:translate(2.6px,-1.2px);}
+  30%{transform:translate(3.2px,1.4px);}
+  45%{transform:translate(0px,2px);}
+  60%{transform:translate(-3px,0.8px);}
+  75%{transform:translate(-2.4px,-1.6px);}
+  90%{transform:translate(0.5px,-0.8px);}
+}
+@keyframes eyePupilPulse{
+  0%,100%{transform:scale(1);opacity:1;}
+  50%{transform:scale(1.18);opacity:.92;}
+}
+@keyframes eyeOutlineBreath{
+  0%,100%{opacity:.95;}
+  50%{opacity:1;}
+}
+@keyframes eyeIrisBreath{
+  0%,100%{opacity:.85;}
+  50%{opacity:1;}
+}
+@keyframes eyeBadgeSpin{
+  from{transform:rotate(0deg);}
+  to{transform:rotate(360deg);}
+}
+@media (prefers-reduced-motion: reduce){
+  .eye-badge::before,.eye-pupil-group,.eye-pupil,.eye-outline,.eye-iris{animation:none !important;}
+}
