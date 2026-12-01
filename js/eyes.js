@@ -1,5 +1,7 @@
 const API_BASE = 'https://spinaok-bot.onrender.com';
-const TG = window.Telegram?.WebApp;
+// Telegram SDK may load after this module (async), so always read it lazily.
+const tg = () => window.Telegram?.WebApp;
+const TG_READY_EVENT = 'spinaok-telegram-ready';
 const EXERCISES = [
   {
     id: 'blink', icon: '😉', title: 'Частое моргание', duration: 40, pro: false, tag: 'Увлажнение',
@@ -78,7 +80,7 @@ const player = $('player');
 const aiToggle = $('aiToggle');
 
 function applyTheme() {
-  const tp = TG?.themeParams || {};
+  const tp = tg()?.themeParams || {};
   const root = document.documentElement.style;
   const map = {
     '--bg': tp.bg_color, '--bg2': tp.secondary_bg_color, '--text': tp.text_color,
@@ -90,8 +92,8 @@ function applyTheme() {
 
 function haptic(type = 'light') {
   try {
-    if (type === 'selection') TG?.HapticFeedback?.selectionChanged();
-    else TG?.HapticFeedback?.impactOccurred(type);
+    if (type === 'selection') tg()?.HapticFeedback?.selectionChanged();
+    else tg()?.HapticFeedback?.impactOccurred(type);
   } catch {}
 }
 
@@ -123,6 +125,20 @@ function openBuyPro() {
   }
 }
 
+function proCacheKey(userId) { return `spinaok_pro_${userId}`; }
+function readProCache(userId) {
+  try {
+    const raw = localStorage.getItem(proCacheKey(userId));
+    if (!raw) return null;
+    const v = JSON.parse(raw);
+    if (Date.now() - Number(v.ts || 0) > 3 * 86400000) return null;
+    return !!v.pro;
+  } catch { return null; }
+}
+function writeProCache(userId, pro) {
+  try { localStorage.setItem(proCacheKey(userId), JSON.stringify({ pro: !!pro, ts: Date.now() })); } catch {}
+}
+
 function setProUI(isPro) {
   const line = $('proStatusLine');
   const buyBtn = $('buyProBtn');
@@ -139,11 +155,23 @@ function setProUI(isPro) {
 }
 
 async function fetchPro() {
-  const initData = TG?.initData || '';
-  const userId = TG?.initDataUnsafe?.user?.id;
+  const initData = tg()?.initData || '';
+  const userId = tg()?.initDataUnsafe?.user?.id;
   const line = $('proStatusLine');
   const buyBtn = $('buyProBtn');
-  if (!initData || !userId) {
+  if (!userId) {
+    line.textContent = 'Откройте Mini App из Telegram для проверки PRO.';
+    line.className = 'status-line warn';
+    buyBtn.classList.remove('hidden');
+    return;
+  }
+  if (!initData) {
+    const cached = readProCache(userId);
+    if (cached) {
+      setProUI(true);
+      line.textContent = '✅ PRO активен (из сохранённого статуса)';
+      return;
+    }
     line.textContent = 'Откройте Mini App из Telegram для проверки PRO.';
     line.className = 'status-line warn';
     buyBtn.classList.remove('hidden');
@@ -169,12 +197,14 @@ async function fetchPro() {
     state.paidUntil = Number(data.paid_until || 0);
     state.streak = Number(data.streak_days || 0);
     setProUI(isPro);
+    writeProCache(userId, isPro);
     if (state.pro) line.textContent = `✅ PRO активен${state.streak ? `. Серия: ${state.streak} дн.` : ''}`;
   } catch (e) {
     console.warn('fetchPro error', e);
-    if (adminFallback) {
+    const cached = readProCache(userId);
+    if (adminFallback || cached) {
       setProUI(true);
-      line.textContent = '✅ PRO активен';
+      line.textContent = adminFallback ? '✅ PRO активен' : '✅ PRO активен (из сохранённого статуса)';
       return;
     }
     line.textContent = 'Не удалось проверить PRO. Проверьте интернет и попробуйте снова.';
@@ -542,8 +572,8 @@ async function finishExercise() {
 }
 
 async function accrueStreak() {
-  const initData = TG?.initData || '';
-  const userId = TG?.initDataUnsafe?.user?.id;
+  const initData = tg()?.initData || '';
+  const userId = tg()?.initDataUnsafe?.user?.id;
   if (!initData || !userId) return;
   try {
     const ctrl = new AbortController();
@@ -588,9 +618,14 @@ window.addEventListener('beforeunload', stopCamera);
 document.addEventListener('visibilitychange', () => { if (document.hidden && !state.playing) stopCamera(); });
 
 (async function init() {
-  try { TG?.ready(); TG?.expand(); } catch {}
+  try { tg()?.ready(); tg()?.expand(); } catch {}
   applyTheme();
-  TG?.onEvent?.('themeChanged', applyTheme);
+  tg()?.onEvent?.('themeChanged', applyTheme);
+  window.addEventListener(TG_READY_EVENT, () => {
+    try { tg()?.ready(); tg()?.expand(); } catch {}
+    applyTheme();
+    fetchPro();
+  });
   $('buyProBtn').onclick = openBuyPro;
   $('camBadge').style.cursor = 'pointer';
   $('camBadge').onclick = async () => {
