@@ -175,7 +175,7 @@ body { padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bo
 @media (max-width:420px){.hero-visual__img{height:190px;}}
 
 /* Stage background when camera off */
-.stage__bg{position:absolute;inset:0;background-image:url('../assets/eyes_ai_hero.png');background-size:cover;background-position:center;opacity:.28;filter:saturate(1.1) brightness(.7);transition:opacity .3s ease;}
+.stage__bg{position:absolute;inset:0;background-image:url('../assets/eyes_ai_hero.jpg');background-size:cover;background-position:center;opacity:.28;filter:saturate(1.1) brightness(.7);transition:opacity .3s ease;}
 .stage__bg::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(15,23,42,.15) 0%,rgba(15,23,42,.55) 70%,rgba(15,23,42,.78) 100%);}
 .stage.cam-on .stage__bg{opacity:0;}
 .stage__hint,.target,.blink-counter,.focus-meter{z-index:2;}
