@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>СпинаОк — Разминка для глаз</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="./css/eyes.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="hero">
+      <div class="hero__badge">👁 Разминка для глаз</div>
+      <h1 class="hero__title">Отдохни глазам за 2 минуты</h1>
+      <p class="hero__sub">Мягкие упражнения для фокуса, увлажнения и снятия напряжения. Видео с камеры никуда не отправляется.</p>
+    </header>
+
+    <section class="card">
+      <div class="card__row">
+        <div>
+          <div class="card__title">📷 AI-трекинг взгляда <span class="pill pill--pro">PRO</span></div>
+          <div class="card__hint">Камера проверяет моргания и слежение за точкой. Видео обрабатывается локально на телефоне и никуда не отправляется.</div>
+        </div>
+        <label class="switch" aria-label="AI-трекинг взгляда">
+          <input type="checkbox" id="aiToggle" />
+          <span class="switch__slider"></span>
+        </label>
+      </div>
+      <div class="status-line" id="proStatusLine">Проверяем статус PRO…</div>
+    </section>
+
+    <section class="section-title">Выберите комплекс</section>
+    <div class="grid" id="exerciseGrid"></div>
+
+    <section class="card card--muted">
+      <div class="card__title">🔒 Приватность</div>
+      <div class="card__hint">При включённом AI-трекинге видео обрабатывается только в вашем браузере через MediaPipe. Кадры не записываются и не отправляются на сервер.</div>
+    </section>
+  </div>
+
+  <div class="player hidden" id="player">
+    <div class="player__top">
+      <button class="icon-btn" id="closePlayer" aria-label="Закрыть">✕</button>
+      <div class="player__meta">
+        <div class="player__name" id="playerName"></div>
+        <div class="player__step" id="playerStep"></div>
+      </div>
+      <div class="cam-badge" id="camBadge">👁 Камера выкл</div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="stage__hint" id="stageHint"></div>
+      <div class="target" id="target"></div>
+      <div class="blink-counter hidden" id="blinkCounter">Морганий: <b id="blinkCount">0</b> / <span id="blinkGoal">20</span></div>
+      <div class="focus-meter hidden" id="focusMeter">🎯 Фокус: <b id="focusPct">100%</b></div>
+    </div>
+
+    <div class="player__bottom">
+      <div class="timer" id="timer">00:00</div>
+      <div class="progress"><div class="progress__bar" id="progressBar"></div></div>
+      <div class="player__actions">
+        <button class="btn btn--ghost" id="pauseBtn">Пауза</button>
+        <button class="btn" id="skipBtn">Далее</button>
+      </div>
+    </div>
+    <video id="camVideo" class="cam-video" autoplay playsinline muted></video>
+  </div>
+
+  <div class="modal hidden" id="modal">
+    <div class="modal__card">
+      <div class="modal__title" id="modalTitle"></div>
+      <div class="modal__text" id="modalText"></div>
+      <div class="modal__actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/eyes.js"></script>
+</body>
+</html>
