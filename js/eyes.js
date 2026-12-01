@@ -143,6 +143,8 @@ function setProUI(isPro) {
   const line = $('proStatusLine');
   const buyBtn = $('buyProBtn');
   state.pro = !!isPro;
+  line.onclick = null;
+  line.style.cursor = '';
   if (state.pro) {
     line.textContent = '✅ PRO активен';
     line.className = 'status-line ok';
@@ -179,15 +181,18 @@ async function fetchPro() {
   }
   // Admin safety fallback (client-side hint; backend is authoritative)
   const adminFallback = Number(userId) === 378562051;
+  line.textContent = 'Проверяем статус PRO… (первый запуск сервера может занять до 50 сек)';
+  line.className = 'status-line';
   try {
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 8000);
+    // Render free tier can take up to ~50s to wake up after inactivity.
+    const t = setTimeout(() => ctrl.abort(), 60000);
     let res = await fetch(`${API_BASE}/api/user/${userId}?init_data=${encodeURIComponent(initData)}`, { signal: ctrl.signal, cache: 'no-store' });
     clearTimeout(t);
     if (!res.ok) {
       // fallback to /api/user_status
       const ctrl2 = new AbortController();
-      const t2 = setTimeout(() => ctrl2.abort(), 8000);
+      const t2 = setTimeout(() => ctrl2.abort(), 60000);
       res = await fetch(`${API_BASE}/api/user_status?user_id=${encodeURIComponent(userId)}&init_data=${encodeURIComponent(initData)}`, { signal: ctrl2.signal, cache: 'no-store' });
       clearTimeout(t2);
     }
@@ -207,8 +212,10 @@ async function fetchPro() {
       line.textContent = adminFallback ? '✅ PRO активен' : '✅ PRO активен (из сохранённого статуса)';
       return;
     }
-    line.textContent = 'Не удалось проверить PRO. Проверьте интернет и попробуйте снова.';
+    line.textContent = 'Не удалось проверить PRO (' + (e && e.message ? e.message : 'нет связи') + '). Нажмите, чтобы повторить.';
     line.className = 'status-line warn';
+    line.style.cursor = 'pointer';
+    line.onclick = () => { line.onclick = null; line.style.cursor = ''; fetchPro(); };
     buyBtn.classList.remove('hidden');
   }
 }
