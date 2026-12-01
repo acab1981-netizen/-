@@ -1,23 +1,49 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <!-- Запрет масштабирования в мобильном WebView Telegram -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>СпинаОк — Тренажер осанки</title>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#020617" />
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <title>СпинаОк</title>
 
-    <!-- SDK Telegram WebApp — обязательно ДО всех остальных скриптов -->
+    <!-- 1) SDK Telegram WebApp — ОБЯЗАТЕЛЬНО до всех остальных скриптов -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
-    <!-- preconnect для ускорения TLS-соединений -->
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link rel="preconnect" href="https://api.render.com" crossorigin>
+    <!-- 2) Быстрый старт WebApp + 3-секундный таймаут для PRO-синхронизации -->
+    <script>
+      (function () {
+        var w = window;
+        var tg = w.Telegram && w.Telegram.WebApp;
+        if (tg) {
+          tg.ready();
+          tg.expand();
+        }
 
-    <link rel="stylesheet" href="/-/css/style.css">
-  <script type="module" crossorigin src="/-/assets/index-BXeG8AkF.js"></script>
-</head>
-<body>
+        // Оригинальный bundle делает fetch(`${API}/api/user/${id}?init_data=...`)
+        // без таймаута. Добавляем AbortController 3s только для этих запросов,
+        // чтобы приложение не висело, если Render спит.
+        var origFetch = w.fetch.bind(w);
+        w.fetch = function (input, init) {
+          var url = typeof input === 'string' ? input : (input && input.url) || '';
+          if (url.indexOf('/api/user/') === -1 || url.indexOf('init_data=') === -1) {
+            return origFetch(input, init);
+          }
+          var ctrl = new AbortController();
+          var timer = setTimeout(function () { ctrl.abort(); }, 3000);
+          var opts = Object.assign({}, init || {}, { signal: ctrl.signal });
+          return origFetch(input, opts).then(
+            function (res) { clearTimeout(timer); return res; },
+            function (err) { clearTimeout(timer); throw err; }
+          );
+        };
+      })();
+    </script>
+
+    <script type="module" crossorigin src="./assets/index-Cxm05cYg.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CeB96EWw.css" />
+  </head>
+  <body>
     <div id="root"></div>
-    <!-- Vite соберёт этот модуль в dist/assets/*.js -->
-</body>
+  </body>
 </html>
