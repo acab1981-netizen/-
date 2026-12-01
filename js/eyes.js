@@ -290,6 +290,7 @@ async function startCamera() {
     state.camOk = true;
     $('camBadge').textContent = '👁 Камера видит глаза';
     $('camBadge').className = 'cam-badge ok';
+    $('stage').classList.add('cam-on');
     startDetectLoop();
     return { ok: true };
   } catch (e) {
@@ -313,6 +314,7 @@ function stopCamera() {
   v.srcObject = null;
   state.camOk = false;
   state.lastVideoTime = -1;
+  $('stage').classList.remove('cam-on');
 }
 
 function startDetectLoop() {
@@ -465,7 +467,11 @@ async function startExercise(ex) {
       aiToggle.checked = false;
     }
   }
-  if (!camWanted && !state.stream) { $('camBadge').textContent = '📷 Камера выкл'; $('camBadge').className = 'cam-badge'; }
+  if (!camWanted && !state.stream) {
+    $('camBadge').textContent = '📷 Камера выкл';
+    $('camBadge').className = 'cam-badge';
+    $('stage').classList.remove('cam-on');
+  }
   startStep(0);
 }
 

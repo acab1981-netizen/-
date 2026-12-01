@@ -14,27 +14,31 @@
   <div class="app" id="app">
     <header class="hero">
       <div class="hero__badge">👁 Разминка для глаз</div>
-      <div class="eye-badge" aria-hidden="true">
-        <svg class="eye-badge__svg" viewBox="0 0 88 88" width="88" height="88" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="eyeGrad" x1="16" y1="20" x2="72" y2="68" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#5EEAD4"/>
-              <stop offset="1" stop-color="#38BDF8"/>
-            </linearGradient>
-            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="2.5" result="blur"/>
-              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-            </filter>
-          </defs>
-          <g filter="url(#glow)">
-            <path class="eye-outline" d="M12 44C12 44 24 26 44 26C64 26 76 44 76 44C76 44 64 62 44 62C24 62 12 44 12 44Z" stroke="url(#eyeGrad)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle class="eye-iris" cx="44" cy="44" r="10.5" stroke="url(#eyeGrad)" stroke-width="2.4"/>
-            <g class="eye-pupil-group">
-              <circle class="eye-pupil" cx="44" cy="44" r="4.5" fill="url(#eyeGrad)"/>
-              <circle cx="46.5" cy="41.5" r="1.6" fill="rgba(255,255,255,0.9)"/>
+      <div class="hero-visual">
+        <img src="./assets/eyes_ai_hero.png" alt="" class="hero-visual__img" loading="eager" />
+        <div class="hero-visual__fade"></div>
+        <div class="eye-badge eye-badge--over" aria-hidden="true">
+          <svg class="eye-badge__svg" viewBox="0 0 88 88" width="88" height="88" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="eyeGrad" x1="16" y1="20" x2="72" y2="68" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#5EEAD4"/>
+                <stop offset="1" stop-color="#38BDF8"/>
+              </linearGradient>
+              <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="2.5" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <g filter="url(#glow)">
+              <path class="eye-outline" d="M12 44C12 44 24 26 44 26C64 26 76 44 76 44C76 44 64 62 44 62C24 62 12 44 12 44Z" stroke="url(#eyeGrad)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle class="eye-iris" cx="44" cy="44" r="10.5" stroke="url(#eyeGrad)" stroke-width="2.4"/>
+              <g class="eye-pupil-group">
+                <circle class="eye-pupil" cx="44" cy="44" r="4.5" fill="url(#eyeGrad)"/>
+                <circle cx="46.5" cy="41.5" r="1.6" fill="rgba(255,255,255,0.9)"/>
+              </g>
             </g>
-          </g>
-        </svg>
+          </svg>
+        </div>
       </div>
       <h1 class="hero__title">Отдохни глазам за 2 минуты</h1>
       <p class="hero__sub">Мягкие упражнения для фокуса, увлажнения и снятия напряжения. Видео с камеры никуда не отправляется.</p>
@@ -75,6 +79,7 @@
     </div>
 
     <div class="stage" id="stage">
+      <div class="stage__bg" id="stageBg" aria-hidden="true"></div>
       <div class="stage__hint" id="stageHint"></div>
       <div class="target" id="target"></div>
       <div class="blink-counter hidden" id="blinkCounter">Морганий: <b id="blinkCount">0</b> / <span id="blinkGoal">20</span></div>

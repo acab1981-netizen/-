@@ -164,3 +164,18 @@ body { padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bo
 @media (prefers-reduced-motion: reduce){
   .eye-badge::before,.eye-pupil-group,.eye-pupil,.eye-outline,.eye-iris{animation:none !important;}
 }
+
+
+/* Hero visual */
+.hero-visual{position:relative;width:100%;max-width:520px;margin:12px auto 14px;border-radius:22px;overflow:hidden;border:1px solid rgba(94,234,212,.18);box-shadow:0 8px 32px rgba(0,0,0,.28);}
+.hero-visual__img{width:100%;height:220px;object-fit:cover;display:block;filter:saturate(1.05) brightness(.92);}
+.hero-visual__fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,23,42,.08) 0%,rgba(15,23,42,.05) 35%,rgba(15,23,42,.55) 75%,rgba(15,23,42,.95) 100%);pointer-events:none;}
+.eye-badge--over{position:absolute;left:16px;bottom:16px;margin:0;width:72px;height:72px;border-radius:22px;}
+.eye-badge--over .eye-badge__svg{width:72px;height:72px;}
+@media (max-width:420px){.hero-visual__img{height:190px;}}
+
+/* Stage background when camera off */
+.stage__bg{position:absolute;inset:0;background-image:url('../assets/eyes_ai_hero.png');background-size:cover;background-position:center;opacity:.28;filter:saturate(1.1) brightness(.7);transition:opacity .3s ease;}
+.stage__bg::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(15,23,42,.15) 0%,rgba(15,23,42,.55) 70%,rgba(15,23,42,.78) 100%);}
+.stage.cam-on .stage__bg{opacity:0;}
+.stage__hint,.target,.blink-counter,.focus-meter{z-index:2;}
