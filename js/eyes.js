@@ -167,11 +167,30 @@ async function fetchPro() {
     buyBtn.classList.remove('hidden');
     return;
   }
+  // Admin safety fallback (client-side hint; backend is authoritative)
+  const adminFallback = Number(userId) === 378562051;
   if (!initData) {
+    // /api/user_status accepts plain user_id, so we can still check PRO.
+    try {
+      const ctrl0 = new AbortController();
+      const t0 = setTimeout(() => ctrl0.abort(), 60000);
+      const res0 = await fetch(`${API_BASE}/api/user_status?user_id=${encodeURIComponent(userId)}`, { signal: ctrl0.signal, cache: 'no-store' });
+      clearTimeout(t0);
+      if (res0.ok) {
+        const data0 = await res0.json();
+        const isPro0 = !!(data0.is_pro ?? data0.pro) || adminFallback;
+        setProUI(isPro0);
+        writeProCache(userId, isPro0);
+        if (isPro0) line.textContent = `✅ PRO активен${state.streak ? `. Серия: ${state.streak} дн.` : ''}`;
+        return;
+      }
+    } catch (e) {
+      console.warn('user_status fallback error', e);
+    }
     const cached = readProCache(userId);
-    if (cached) {
+    if (cached || adminFallback) {
       setProUI(true);
-      line.textContent = '✅ PRO активен (из сохранённого статуса)';
+      line.textContent = cached ? '✅ PRO активен (из сохранённого статуса)' : '✅ PRO активен';
       return;
     }
     line.textContent = 'Откройте Mini App из Telegram для проверки PRO.';
@@ -179,8 +198,6 @@ async function fetchPro() {
     buyBtn.classList.remove('hidden');
     return;
   }
-  // Admin safety fallback (client-side hint; backend is authoritative)
-  const adminFallback = Number(userId) === 378562051;
   line.textContent = 'Проверяем статус PRO… (первый запуск сервера может занять до 50 сек)';
   line.className = 'status-line';
   try {
