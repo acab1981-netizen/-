@@ -7,7 +7,39 @@
   <title>СпинаОк — Разминка для глаз</title>
   <link rel="preconnect" href="https://telegram.org" />
   <link rel="preconnect" href="https://spinaok-bot.onrender.com" />
-  <script async src="https://telegram.org/js/telegram-web-app.js" onload="try{if(window.Telegram&&window.Telegram.WebApp){window.Telegram.WebApp.ready();window.Telegram.WebApp.expand();window.dispatchEvent(new Event('spinaok-telegram-ready'));}}catch(e){}"></script>
+  <script>
+    // Call WebApp.ready as soon as possible. Telegram's own injected proxy is used
+    // as a fallback so a slow/blocked telegram.org script cannot cause an endless spinner.
+    (function () {
+      function signal() { window.dispatchEvent(new Event('spinaok-telegram-ready')); }
+      function callReady() {
+        try {
+          if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.ready) {
+            window.Telegram.WebApp.ready();
+            window.Telegram.WebApp.expand();
+            signal();
+            return true;
+          }
+        } catch (e) {}
+        try {
+          var p = window.TelegramWebAppProxyJS;
+          if (p && typeof p.call === 'function') {
+            p.call('WebApp.ready');
+            p.call('WebApp.expand');
+            signal();
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+      window.__spinaokTgReady = callReady;
+      if (!callReady()) {
+        var n = 0;
+        var iv = setInterval(function () { if (callReady() || ++n >= 200) clearInterval(iv); }, 50);
+      }
+    })();
+  </script>
+  <script async src="https://telegram.org/js/telegram-web-app.js" onload="if(window.__spinaokTgReady)window.__spinaokTgReady()"></script>
   <link rel="stylesheet" href="./css/eyes.css" />
 </head>
 <body>
