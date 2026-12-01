@@ -115,8 +115,12 @@ function fmtTime(s) { const m = Math.floor(s/60); const ss = s%60; return `${Str
 
 function openBuyPro() {
   const url = 'https://t.me/spinaok01_bot?start=buy_pro';
-  try { TG?.openTelegramLink(url); } catch { window.open(url, '_blank'); }
-  try { TG?.close(); } catch {}
+  if (window.Telegram && window.Telegram.WebApp) {
+    window.Telegram.WebApp.openTelegramLink(url);
+    window.Telegram.WebApp.close();
+  } else {
+    window.open(url, '_blank');
+  }
 }
 
 function setProUI(isPro) {
@@ -203,7 +207,7 @@ function renderGrid() {
 function onExerciseClick(ex) {
   if (ex.pro && !state.pro) {
     showModal('Нужен PRO', 'Этот комплекс доступен в PRO. Активируйте PRO, чтобы открыть расширенные упражнения и AI-трекинг.', [
-      { label: '🔓 Открыть PRO', onClick: openBuyPro },
+      { label: '💳 Оформить PRO в боте', onClick: openBuyPro },
       { label: 'Позже', ghost: true, onClick: () => {} },
     ]);
     return;
@@ -529,7 +533,7 @@ aiToggle.addEventListener('change', async (e) => {
     if (!state.pro) {
       e.target.checked = false;
       showModal('AI-трекинг — PRO', 'AI-трекинг взгляда доступен в PRO. Активируйте PRO, чтобы включить контроль по камере.', [
-        { label: '🔓 Открыть PRO', onClick: openBuyPro },
+        { label: '💳 Оформить PRO в боте', onClick: openBuyPro },
         { label: 'Позже', ghost: true, onClick: () => {} },
       ]);
       return;
