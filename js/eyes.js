@@ -113,26 +113,55 @@ function hideModal() { $('modal').classList.add('hidden'); }
 
 function fmtTime(s) { const m = Math.floor(s/60); const ss = s%60; return `${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`; }
 
+function openBuyPro() {
+  const url = 'https://t.me/spinaok01_bot?start=buy_pro';
+  try { TG?.openTelegramLink(url); } catch { window.open(url, '_blank'); }
+  try { TG?.close(); } catch {}
+}
+
+function setProUI(isPro) {
+  const line = $('proStatusLine');
+  const buyBtn = $('buyProBtn');
+  state.pro = !!isPro;
+  if (state.pro) {
+    line.textContent = '✅ PRO активен';
+    line.className = 'status-line ok';
+    buyBtn.classList.add('hidden');
+  } else {
+    line.textContent = 'PRO не активен — AI-трекинг доступен после активации.';
+    line.className = 'status-line warn';
+    buyBtn.classList.remove('hidden');
+  }
+}
+
 async function fetchPro() {
   const initData = TG?.initData || '';
   const userId = TG?.initDataUnsafe?.user?.id;
   const line = $('proStatusLine');
-  if (!initData || !userId) { line.textContent = 'Откройте Mini App из Telegram для проверки PRO.'; return; }
+  const buyBtn = $('buyProBtn');
+  if (!initData || !userId) {
+    line.textContent = 'Откройте Mini App из Telegram для проверки PRO.';
+    line.className = 'status-line warn';
+    buyBtn.classList.remove('hidden');
+    return;
+  }
   try {
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 4000);
+    const t = setTimeout(() => ctrl.abort(), 8000);
     const res = await fetch(`${API_BASE}/api/user/${userId}?init_data=${encodeURIComponent(initData)}`, { signal: ctrl.signal, cache: 'no-store' });
     clearTimeout(t);
-    if (!res.ok) throw new Error('bad status');
+    if (!res.ok) throw new Error('bad status ' + res.status);
     const data = await res.json();
-    state.pro = !!data.pro;
+    const isPro = !!(data.is_pro ?? data.pro);
     state.paidUntil = Number(data.paid_until || 0);
     state.streak = Number(data.streak_days || 0);
-    line.textContent = state.pro ? `PRO активен. Серия: ${state.streak} дн.` : 'PRO не активен — AI-трекинг доступен после активации.';
-    line.className = `status-line ${state.pro ? 'ok' : 'warn'}`;
-  } catch {
-    line.textContent = 'Не удалось проверить PRO. Можно тренироваться без AI.';
+    setProUI(isPro);
+    if (state.pro) line.textContent = `✅ PRO активен. Серия: ${state.streak} дн.`;
+  } catch (e) {
+    console.warn('fetchPro error', e);
+    line.textContent = 'Не удалось проверить PRO. Проверьте интернет и попробуйте снова.';
     line.className = 'status-line warn';
+    buyBtn.classList.remove('hidden');
   }
 }
 
@@ -160,7 +189,8 @@ function renderGrid() {
 function onExerciseClick(ex) {
   if (ex.pro && !state.pro) {
     showModal('Нужен PRO', 'Этот комплекс доступен в PRO. Активируйте PRO, чтобы открыть расширенные упражнения и AI-трекинг.', [
-      { label: 'Ок', onClick: () => {} },
+      { label: '🔓 Открыть PRO', onClick: openBuyPro },
+      { label: 'Позже', ghost: true, onClick: () => {} },
     ]);
     return;
   }
@@ -484,7 +514,10 @@ aiToggle.addEventListener('change', async (e) => {
   if (e.target.checked) {
     if (!state.pro) {
       e.target.checked = false;
-      showModal('AI-трекинг — PRO', 'AI-трекинг взгляда доступен в PRO. Активируйте PRO, чтобы включить контроль по камере.', [{ label: 'Понятно', onClick: () => {} }]);
+      showModal('AI-трекинг — PRO', 'AI-трекинг взгляда доступен в PRO. Активируйте PRO, чтобы включить контроль по камере.', [
+        { label: '🔓 Открыть PRO', onClick: openBuyPro },
+        { label: 'Позже', ghost: true, onClick: () => {} },
+      ]);
       return;
     }
     state.aiEnabled = true;
@@ -503,6 +536,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && !st
   try { TG?.ready(); TG?.expand(); } catch {}
   applyTheme();
   TG?.onEvent?.('themeChanged', applyTheme);
+  $('buyProBtn').onclick = openBuyPro;
   renderGrid();
   await fetchPro();
 })();

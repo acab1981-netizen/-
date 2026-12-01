@@ -98,4 +98,4 @@ body { padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bo
 .modal__title { font-size:20px; font-weight:700; margin-bottom:8px; }
 .modal__text { color:var(--muted); font-size:14px; line-height:1.55; white-space:pre-line; }
 .modal__actions { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
-.modal__actions .btn { flex:1; min-width:140px; }
+.modal__actions .btn { flex:1; min-width:140px; }\n.btn--buy{width:100%;margin-top:12px;background:linear-gradient(90deg,#f59e0b,#f97316);color:#1a1200;font-size:14px;padding:14px 16px;line-height:1.35;}\n.btn--buy:active{transform:scale(.99);}\n
