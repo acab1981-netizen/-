@@ -258,8 +258,31 @@ async function ensureAiReady() {
   }
 }
 
+function cameraErrorMessage(e) {
+  const name = (e && e.name) || '';
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+    return 'Нет доступа к камере — разрешите камеру в настройках Telegram/браузера.';
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return 'Камера не найдена на устройстве.';
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return 'Камера занята другим приложением. Закройте другие приложения и попробуйте снова.';
+  }
+  if (name === 'OverconstrainedError') {
+    return 'Фронтальная камера недоступна на этом устройстве.';
+  }
+  if (name === 'SecurityError') {
+    return 'Доступ к камере заблокирован настройками безопасности (нужен HTTPS/разрешение).';
+  }
+  return 'Не удалось включить камеру. Проверьте разрешения в настройках Telegram.';
+}
+
 async function startCamera() {
   try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw Object.assign(new Error('no mediaDevices'), { name: 'NotFoundError' });
+    }
     state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
     const v = $('camVideo');
     v.srcObject = state.stream;
@@ -268,11 +291,15 @@ async function startCamera() {
     $('camBadge').textContent = '👁 Камера видит глаза';
     $('camBadge').className = 'cam-badge ok';
     startDetectLoop();
-    return true;
+    return { ok: true };
   } catch (e) {
     console.warn('camera denied/unavailable', e);
+    const msg = cameraErrorMessage(e);
     stopCamera();
-    return false;
+    $('camBadge').textContent = '📷 Камера выкл';
+    $('camBadge').className = 'cam-badge warn';
+    $('camBadge').title = msg;
+    return { ok: false, error: e, message: msg };
   }
 }
 
@@ -420,9 +447,13 @@ async function startExercise(ex) {
   if (camWanted) {
     const okAi = await ensureAiReady();
     if (okAi) {
-      const okCam = await startCamera();
-      if (!okCam) {
-        showModal('Камера недоступна', 'Камера недоступна, продолжаем в обычном режиме.', [{ label: 'Продолжить', onClick: () => {} }]);
+      const camRes = await startCamera();
+      if (!camRes.ok) {
+        const reason = camRes.message || 'Нет доступа к камере.';
+        $('camBadge').textContent = '📷 Камера выкл';
+        $('camBadge').className = 'cam-badge warn';
+        $('stageHint').textContent = reason;
+        showModal('Камера недоступна', reason + '\n\nПродолжаем в обычном режиме.', [{ label: 'Продолжить', onClick: () => {} }]);
         camWanted = false;
         state.aiEnabled = false;
         aiToggle.checked = false;
@@ -434,7 +465,7 @@ async function startExercise(ex) {
       aiToggle.checked = false;
     }
   }
-  if (!camWanted) { $('camBadge').textContent = '👁 Камера выкл'; $('camBadge').className = 'cam-badge'; }
+  if (!camWanted && !state.stream) { $('camBadge').textContent = '📷 Камера выкл'; $('camBadge').className = 'cam-badge'; }
   startStep(0);
 }
 
@@ -555,6 +586,34 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && !st
   applyTheme();
   TG?.onEvent?.('themeChanged', applyTheme);
   $('buyProBtn').onclick = openBuyPro;
+  $('camBadge').style.cursor = 'pointer';
+  $('camBadge').onclick = async () => {
+    if (!state.playing) return;
+    if (state.camOk && state.aiEnabled) return;
+    if (!state.pro) {
+      showModal('AI-трекинг — PRO', 'AI-трекинг взгляда доступен в PRO. Активируйте PRO, чтобы включить контроль по камере.', [
+        { label: '💳 Оформить PRO в боте', onClick: openBuyPro },
+        { label: 'Позже', ghost: true, onClick: () => {} },
+      ]);
+      return;
+    }
+    state.aiEnabled = true;
+    aiToggle.checked = true;
+    $('camBadge').textContent = '⏳ Включаем камеру…';
+    $('camBadge').className = 'cam-badge warn';
+    const okAi = await ensureAiReady();
+    if (!okAi) {
+      showModal('AI недоступен', 'Не удалось загрузить AI-модуль. Попробуйте позже.', [{ label: 'Ок', onClick: () => {} }]);
+      return;
+    }
+    const camRes = await startCamera();
+    if (!camRes.ok) {
+      $('stageHint').textContent = camRes.message || 'Нет доступа к камере.';
+      showModal('Камера недоступна', camRes.message || 'Нет доступа к камере.', [{ label: 'Ок', onClick: () => {} }]);
+      return;
+    }
+    resetStepUi(state.exercise.steps[state.stepIndex]);
+  };
   renderGrid();
   await fetchPro();
 })();
