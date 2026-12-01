@@ -142,6 +142,8 @@ function writeProCache(userId, pro) {
 function setProUI(isPro) {
   const line = $('proStatusLine');
   const buyBtn = $('buyProBtn');
+  line.onclick = null;
+  line.style.cursor = '';
   state.pro = !!isPro;
   line.onclick = null;
   line.style.cursor = '';
@@ -167,30 +169,13 @@ async function fetchPro() {
     buyBtn.classList.remove('hidden');
     return;
   }
-  // Admin safety fallback (client-side hint; backend is authoritative)
-  const adminFallback = Number(userId) === 378562051;
   if (!initData) {
-    // /api/user_status accepts plain user_id, so we can still check PRO.
-    try {
-      const ctrl0 = new AbortController();
-      const t0 = setTimeout(() => ctrl0.abort(), 60000);
-      const res0 = await fetch(`${API_BASE}/api/user_status?user_id=${encodeURIComponent(userId)}`, { signal: ctrl0.signal, cache: 'no-store' });
-      clearTimeout(t0);
-      if (res0.ok) {
-        const data0 = await res0.json();
-        const isPro0 = !!(data0.is_pro ?? data0.pro) || adminFallback;
-        setProUI(isPro0);
-        writeProCache(userId, isPro0);
-        if (isPro0) line.textContent = `✅ PRO активен${state.streak ? `. Серия: ${state.streak} дн.` : ''}`;
-        return;
-      }
-    } catch (e) {
-      console.warn('user_status fallback error', e);
-    }
+    // Without a signed initData the server cannot identify the user. Only a
+    // previously verified local cache may be used, never a client-side guess.
     const cached = readProCache(userId);
-    if (cached || adminFallback) {
+    if (cached) {
       setProUI(true);
-      line.textContent = cached ? '✅ PRO активен (из сохранённого статуса)' : '✅ PRO активен';
+      line.textContent = '✅ PRO активен (из сохранённого статуса)';
       return;
     }
     line.textContent = 'Откройте Mini App из Telegram для проверки PRO.';
@@ -200,22 +185,18 @@ async function fetchPro() {
   }
   line.textContent = 'Проверяем статус PRO… (первый запуск сервера может занять до 50 сек)';
   line.className = 'status-line';
+  const headers = { 'X-Telegram-Init-Data': initData };
+  const ctrl = new AbortController();
+  // Render free tier can take up to ~50s to wake up after inactivity.
+  const t = setTimeout(() => ctrl.abort(), 60000);
   try {
-    const ctrl = new AbortController();
-    // Render free tier can take up to ~50s to wake up after inactivity.
-    const t = setTimeout(() => ctrl.abort(), 60000);
-    let res = await fetch(`${API_BASE}/api/user/${userId}?init_data=${encodeURIComponent(initData)}`, { signal: ctrl.signal, cache: 'no-store' });
-    clearTimeout(t);
+    let res = await fetch(`${API_BASE}/api/user/${userId}`, { headers, signal: ctrl.signal, cache: 'no-store' });
     if (!res.ok) {
-      // fallback to /api/user_status
-      const ctrl2 = new AbortController();
-      const t2 = setTimeout(() => ctrl2.abort(), 60000);
-      res = await fetch(`${API_BASE}/api/user_status?user_id=${encodeURIComponent(userId)}&init_data=${encodeURIComponent(initData)}`, { signal: ctrl2.signal, cache: 'no-store' });
-      clearTimeout(t2);
+      res = await fetch(`${API_BASE}/api/user_status`, { headers, signal: ctrl.signal, cache: 'no-store' });
     }
     if (!res.ok) throw new Error('bad status ' + res.status);
     const data = await res.json();
-    const isPro = !!(data.is_pro ?? data.pro) || adminFallback;
+    const isPro = !!(data.is_pro ?? data.pro);
     state.paidUntil = Number(data.paid_until || 0);
     state.streak = Number(data.streak_days || 0);
     setProUI(isPro);
@@ -224,9 +205,9 @@ async function fetchPro() {
   } catch (e) {
     console.warn('fetchPro error', e);
     const cached = readProCache(userId);
-    if (adminFallback || cached) {
+    if (cached) {
       setProUI(true);
-      line.textContent = adminFallback ? '✅ PRO активен' : '✅ PRO активен (из сохранённого статуса)';
+      line.textContent = '✅ PRO активен (из сохранённого статуса)';
       return;
     }
     line.textContent = 'Не удалось проверить PRO (' + (e && e.message ? e.message : 'нет связи') + '). Нажмите, чтобы повторить.';
@@ -234,6 +215,8 @@ async function fetchPro() {
     line.style.cursor = 'pointer';
     line.onclick = () => { line.onclick = null; line.style.cursor = ''; fetchPro(); };
     buyBtn.classList.remove('hidden');
+  } finally {
+    clearTimeout(t);
   }
 }
 
@@ -360,6 +343,11 @@ async function startCamera() {
 
 function stopCamera() {
   if (state.rafId) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+  if (state.faceLandmarker) {
+    try { state.faceLandmarker.close(); } catch (e) { console.warn('faceLandmarker close error', e); }
+    state.faceLandmarker = null;
+    state.aiReady = false;
+  }
   if (state.stream) {
     state.stream.getTracks().forEach(t => { try { t.stop(); } catch {} });
     state.stream = null;
@@ -602,7 +590,11 @@ async function accrueStreak() {
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 4000);
-    await fetch(`${API_BASE}/api/user/${userId}?init_data=${encodeURIComponent(initData)}`, { signal: ctrl.signal, cache: 'no-store' });
+    await fetch(`${API_BASE}/api/user/${userId}`, {
+      headers: { 'X-Telegram-Init-Data': initData },
+      signal: ctrl.signal,
+      cache: 'no-store',
+    });
     clearTimeout(t);
   } catch {}
 }
