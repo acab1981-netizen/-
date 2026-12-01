@@ -145,20 +145,34 @@ async function fetchPro() {
     buyBtn.classList.remove('hidden');
     return;
   }
+  // Admin safety fallback (client-side hint; backend is authoritative)
+  const adminFallback = Number(userId) === 378562051;
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 8000);
-    const res = await fetch(`${API_BASE}/api/user/${userId}?init_data=${encodeURIComponent(initData)}`, { signal: ctrl.signal, cache: 'no-store' });
+    let res = await fetch(`${API_BASE}/api/user/${userId}?init_data=${encodeURIComponent(initData)}`, { signal: ctrl.signal, cache: 'no-store' });
     clearTimeout(t);
+    if (!res.ok) {
+      // fallback to /api/user_status
+      const ctrl2 = new AbortController();
+      const t2 = setTimeout(() => ctrl2.abort(), 8000);
+      res = await fetch(`${API_BASE}/api/user_status?user_id=${encodeURIComponent(userId)}&init_data=${encodeURIComponent(initData)}`, { signal: ctrl2.signal, cache: 'no-store' });
+      clearTimeout(t2);
+    }
     if (!res.ok) throw new Error('bad status ' + res.status);
     const data = await res.json();
-    const isPro = !!(data.is_pro ?? data.pro);
+    const isPro = !!(data.is_pro ?? data.pro) || adminFallback;
     state.paidUntil = Number(data.paid_until || 0);
     state.streak = Number(data.streak_days || 0);
     setProUI(isPro);
-    if (state.pro) line.textContent = `✅ PRO активен. Серия: ${state.streak} дн.`;
+    if (state.pro) line.textContent = `✅ PRO активен${state.streak ? `. Серия: ${state.streak} дн.` : ''}`;
   } catch (e) {
     console.warn('fetchPro error', e);
+    if (adminFallback) {
+      setProUI(true);
+      line.textContent = '✅ PRO активен';
+      return;
+    }
     line.textContent = 'Не удалось проверить PRO. Проверьте интернет и попробуйте снова.';
     line.className = 'status-line warn';
     buyBtn.classList.remove('hidden');
